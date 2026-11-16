@@ -55,9 +55,9 @@ build() {
 
 check() {
   # The Rust tests run in CI; here, only check the installed data files.
-  meson test -C build --print-errorlogs validate-desktop validate-schema validate-metainfo
+  meson test -C build --no-rebuild --print-errorlogs validate-desktop validate-schema validate-metainfo
 }
 
 package() {
-  meson install -C build --destdir "$pkgdir"
+  meson install -C build --no-rebuild --destdir "$pkgdir"
 }
