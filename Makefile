@@ -1,6 +1,6 @@
 # Developer shortcuts. `cargo run` works on its own; Meson is for installing.
 
-.PHONY: run release build install test lint fmt clean test-tree
+.PHONY: run release configure build install test lint fmt clean test-tree
 
 run:
 	cargo run
@@ -8,11 +8,13 @@ run:
 release:
 	cargo run --release
 
-build:
+configure:
 	meson setup build --reconfigure >/dev/null 2>&1 || meson setup build
+
+build: configure
 	ninja -C build
 
-install: build
+install: configure
 	ninja -C build install
 	python3 tools/install-user-portal.py --uninstall
 	-gapplication action io.github.lia.Files.Portal quit >/dev/null 2>&1
