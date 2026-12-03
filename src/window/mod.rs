@@ -33,6 +33,9 @@ use crate::widgets::tab_strip_layout::TabStripLayout;
 /// Pane width limits (pixels), matching the GSettings ranges.
 const SIDEBAR_WIDTH: (f64, f64) = (180.0, 360.0);
 const DETAILS_PANE_WIDTH: (f64, f64) = (220.0, 480.0);
+// GDK reports the conventional extra mouse buttons with these button numbers.
+const MOUSE_BACK_BUTTON: u32 = 8;
+const MOUSE_FORWARD_BUTTON: u32 = 9;
 
 /// The connections made to the active pane, undone when it changes.
 #[derive(Default)]
@@ -1055,6 +1058,37 @@ impl Window {
         for key in ["show-hidden", "sort-folders-first"] {
             self.add_action(&settings.create_action(key));
         }
+
+        self.setup_mouse_navigation();
+    }
+
+    /// Connects the mouse's side buttons to the same actions as the toolbar
+    /// and keyboard shortcuts, regardless of which child widget has focus.
+    fn setup_mouse_navigation(&self) {
+        let controller = gtk::EventControllerLegacy::new();
+        controller.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let window = self.downgrade();
+        controller.connect_event(move |_, event| {
+            let Some(window) = window.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
+            if event.event_type() != gdk::EventType::ButtonPress {
+                return glib::Propagation::Proceed;
+            }
+
+            let Some(button_event) = event.downcast_ref::<gdk::ButtonEvent>() else {
+                return glib::Propagation::Proceed;
+            };
+            let action = match button_event.button() {
+                MOUSE_BACK_BUTTON => "win.back",
+                MOUSE_FORWARD_BUTTON => "win.forward",
+                _ => return glib::Propagation::Proceed,
+            };
+
+            let _ = gtk::prelude::WidgetExt::activate_action(&window, action, None);
+            glib::Propagation::Stop
+        });
+        self.add_controller(controller);
     }
 
     /// Applies the sort action states to the active pane.
